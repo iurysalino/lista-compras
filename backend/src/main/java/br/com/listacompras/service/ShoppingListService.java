@@ -1,0 +1,93 @@
+package br.com.listacompras.service;
+
+import br.com.listacompras.domain.ShoppingItem;
+import br.com.listacompras.domain.ShoppingList;
+import br.com.listacompras.domain.User;
+import br.com.listacompras.dto.ListDtos.*;
+import br.com.listacompras.repository.ShoppingItemRepository;
+import br.com.listacompras.repository.ShoppingListRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+public class ShoppingListService {
+    private final CurrentUserService currentUserService;
+    private final ShoppingListRepository lists;
+    private final ShoppingItemRepository items;
+    private final PriceService priceService;
+
+    public ShoppingListService(CurrentUserService currentUserService, ShoppingListRepository lists, ShoppingItemRepository items, PriceService priceService) {
+        this.currentUserService = currentUserService;
+        this.lists = lists;
+        this.items = items;
+        this.priceService = priceService;
+    }
+
+    @Transactional(readOnly = true)
+    public List<ListResponse> allForCurrentUser() {
+        User user = currentUserService.currentUser();
+        return lists.findByUserIdOrderByCriadaEmDesc(user.getId()).stream().map(ListResponse::from).toList();
+    }
+
+    @Transactional
+    public ListResponse create(CreateListRequest request) {
+        User user = currentUserService.currentUser();
+        if (request.cep() != null) {
+            user.setCep(request.cep());
+        }
+        return ListResponse.from(lists.save(new ShoppingList(user, request.nome(), request.cep() == null ? user.getCep() : request.cep())));
+    }
+
+    @Transactional(readOnly = true)
+    public ListResponse get(UUID id) {
+        User user = currentUserService.currentUser();
+        return ListResponse.from(lists.findWithItemsByIdAndUserId(id, user.getId()).orElseThrow());
+    }
+
+    @Transactional
+    public ListResponse addItem(UUID listId, AddItemRequest request) {
+        User user = currentUserService.currentUser();
+        ShoppingList list = lists.findWithItemsByIdAndUserId(listId, user.getId()).orElseThrow();
+        BigDecimal quantity = request.quantidade() == null ? BigDecimal.ONE : request.quantidade();
+        var estimate = priceService.estimate(request.nome(), list.getCep());
+        String category = request.categoria() == null ? estimate.categoria() : request.categoria();
+        list.addItem(new ShoppingItem(list, estimate.product(), request.nome(), category, quantity, estimate.price()));
+        list.touch();
+        return ListResponse.from(lists.save(list));
+    }
+
+    @Transactional
+    public ListResponse updateItem(UUID listId, UUID itemId, UpdateItemRequest request) {
+        User user = currentUserService.currentUser();
+        ShoppingList list = lists.findWithItemsByIdAndUserId(listId, user.getId()).orElseThrow();
+        ShoppingItem item = items.findByIdAndListId(itemId, list.getId()).orElseThrow();
+        if (request.quantidade() != null) item.setQuantidade(request.quantidade());
+        if (request.comprado() != null) item.setComprado(request.comprado());
+        list.touch();
+        return ListResponse.from(list);
+    }
+
+    @Transactional
+    public ListResponse removeItem(UUID listId, UUID itemId) {
+        User user = currentUserService.currentUser();
+        ShoppingList list = lists.findWithItemsByIdAndUserId(listId, user.getId()).orElseThrow();
+        ShoppingItem item = items.findByIdAndListId(itemId, list.getId()).orElseThrow();
+        list.getItems().removeIf(existing -> existing.getId().equals(item.getId()));
+        items.delete(item);
+        list.touch();
+        return ListResponse.from(list);
+    }
+
+    @Transactional
+    public ListResponse duplicate(UUID listId) {
+        User user = currentUserService.currentUser();
+        ShoppingList source = lists.findWithItemsByIdAndUserId(listId, user.getId()).orElseThrow();
+        ShoppingList copy = new ShoppingList(user, source.getNome() + " copia", source.getCep());
+        source.getItems().forEach(item -> copy.addItem(new ShoppingItem(copy, null, item.getNome(), item.getCategoria(), item.getQuantidade(), item.getPrecoEstimado())));
+        return ListResponse.from(lists.save(copy));
+    }
+}
