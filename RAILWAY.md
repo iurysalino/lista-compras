@@ -51,6 +51,24 @@ FACEBOOK_CLIENT_SECRET=seu-facebook-app-secret
 
 Se `GOOGLE_CLIENT_ID` ou `FACEBOOK_CLIENT_ID` estiverem criadas em branco no Railway, remova essas variaveis. Client id vazio impede o Spring de iniciar.
 
+No Google Cloud Console, em Authorized redirect URIs, cadastre exatamente:
+
+```text
+https://url-publica-do-backend/login/oauth2/code/google
+```
+
+Exemplo:
+
+```text
+https://backend-production-19b4.up.railway.app/login/oauth2/code/google
+```
+
+No Facebook Login, em Valid OAuth Redirect URIs, cadastre:
+
+```text
+https://url-publica-do-backend/login/oauth2/code/facebook
+```
+
 Depois de gerar o dominio publico do backend, use essa URL no frontend.
 
 ## Frontend
