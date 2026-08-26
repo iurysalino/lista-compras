@@ -67,4 +67,12 @@ public class ShoppingItem {
     public void setQuantidade(BigDecimal quantidade) { this.quantidade = quantidade; }
     public void setUnidadeMedida(String unidadeMedida) { this.unidadeMedida = unidadeMedida; }
     public void setComprado(boolean comprado) { this.comprado = comprado; }
+    public void applyEstimate(String categoria, BigDecimal precoEstimado, String imagemUrl, String fontePreco, String mercadoMaisBarato, String opcoesPrecoJson) {
+        this.categoria = categoria;
+        this.precoEstimado = precoEstimado;
+        this.imagemUrl = imagemUrl;
+        this.fontePreco = fontePreco;
+        this.mercadoMaisBarato = mercadoMaisBarato;
+        this.opcoesPrecoJson = opcoesPrecoJson;
+    }
 }

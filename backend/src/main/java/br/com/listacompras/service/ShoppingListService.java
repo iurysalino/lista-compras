@@ -45,7 +45,9 @@ public class ShoppingListService {
     @Transactional(readOnly = true)
     public ListResponse get(UUID id) {
         User user = currentUserService.currentUser();
-        return ListResponse.from(lists.findWithItemsByIdAndUserId(id, user.getId()).orElseThrow());
+        ShoppingList list = lists.findWithItemsByIdAndUserId(id, user.getId()).orElseThrow();
+        refreshLegacyItems(list);
+        return ListResponse.from(list);
     }
 
     @Transactional
@@ -67,8 +69,15 @@ public class ShoppingListService {
         ShoppingList list = lists.findWithItemsByIdAndUserId(listId, user.getId()).orElseThrow();
         ShoppingItem item = items.findByIdAndListId(itemId, list.getId()).orElseThrow();
         if (request.quantidade() != null) item.setQuantidade(request.quantidade());
-        if (request.unidadeMedida() != null && !request.unidadeMedida().isBlank()) item.setUnidadeMedida(request.unidadeMedida());
+        boolean unitChanged = false;
+        if (request.unidadeMedida() != null && !request.unidadeMedida().isBlank()) {
+            unitChanged = !request.unidadeMedida().equals(item.getUnidadeMedida());
+            item.setUnidadeMedida(request.unidadeMedida());
+        }
         if (request.comprado() != null) item.setComprado(request.comprado());
+        if (unitChanged || item.getOpcoesPrecoJson() == null || item.getOpcoesPrecoJson().isBlank()) {
+            applyEstimate(item, list.getCep());
+        }
         list.touch();
         return ListResponse.from(list);
     }
@@ -91,5 +100,24 @@ public class ShoppingListService {
         ShoppingList copy = new ShoppingList(user, source.getNome() + " copia", source.getCep());
         source.getItems().forEach(item -> copy.addItem(new ShoppingItem(copy, null, item.getNome(), item.getCategoria(), item.getQuantidade(), item.getUnidadeMedida(), item.getPrecoEstimado(), item.getImagemUrl(), item.getFontePreco(), item.getMercadoMaisBarato(), item.getOpcoesPrecoJson())));
         return ListResponse.from(lists.save(copy));
+    }
+
+    private void refreshLegacyItems(ShoppingList list) {
+        boolean changed = false;
+        for (ShoppingItem item : list.getItems()) {
+            if (item.getOpcoesPrecoJson() == null || item.getOpcoesPrecoJson().isBlank()) {
+                applyEstimate(item, list.getCep());
+                changed = true;
+            }
+        }
+        if (changed) {
+            list.touch();
+        }
+    }
+
+    private void applyEstimate(ShoppingItem item, String cep) {
+        var estimate = priceService.estimate(item.getNome(), cep, item.getUnidadeMedida());
+        String category = estimate.categoria() == null ? item.getCategoria() : estimate.categoria();
+        item.applyEstimate(category, estimate.price(), estimate.imageUrl(), estimate.source(), estimate.cheapestMarket(), estimate.offerOptionsJson());
     }
 }
