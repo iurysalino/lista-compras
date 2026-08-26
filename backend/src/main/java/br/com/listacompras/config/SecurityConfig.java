@@ -3,10 +3,16 @@ package br.com.listacompras.config;
 import br.com.listacompras.security.JwtAuthenticationFilter;
 import br.com.listacompras.security.OAuth2LoginSuccessHandler;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.client.registration.ClientRegistration;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
+import org.springframework.security.oauth2.core.AuthorizationGrantType;
+import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
@@ -60,5 +66,61 @@ public class SecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
         return source;
+    }
+
+    @Bean
+    @ConditionalOnProperty(prefix = "app", name = "oauth-enabled", havingValue = "true")
+    ClientRegistrationRepository clientRegistrationRepository() {
+        var oauth = properties.oauth();
+        validateOAuth(oauth);
+        return new InMemoryClientRegistrationRepository(List.of(
+                google(oauth.googleClientId(), oauth.googleClientSecret()),
+                facebook(oauth.facebookClientId(), oauth.facebookClientSecret())
+        ));
+    }
+
+    private ClientRegistration google(String clientId, String clientSecret) {
+        return ClientRegistration.withRegistrationId("google")
+                .clientId(clientId)
+                .clientSecret(clientSecret)
+                .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
+                .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
+                .redirectUri("{baseUrl}/login/oauth2/code/{registrationId}")
+                .scope("openid", "profile", "email")
+                .authorizationUri("https://accounts.google.com/o/oauth2/v2/auth")
+                .tokenUri("https://www.googleapis.com/oauth2/v4/token")
+                .userInfoUri("https://www.googleapis.com/oauth2/v3/userinfo")
+                .userNameAttributeName("sub")
+                .clientName("Google")
+                .build();
+    }
+
+    private ClientRegistration facebook(String clientId, String clientSecret) {
+        return ClientRegistration.withRegistrationId("facebook")
+                .clientId(clientId)
+                .clientSecret(clientSecret)
+                .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_POST)
+                .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
+                .redirectUri("{baseUrl}/login/oauth2/code/{registrationId}")
+                .scope("public_profile", "email")
+                .authorizationUri("https://www.facebook.com/v20.0/dialog/oauth")
+                .tokenUri("https://graph.facebook.com/v20.0/oauth/access_token")
+                .userInfoUri("https://graph.facebook.com/me?fields=id,name,email,picture")
+                .userNameAttributeName("id")
+                .clientName("Facebook")
+                .build();
+    }
+
+    private void validateOAuth(AppProperties.OAuth oauth) {
+        if (oauth == null || blank(oauth.googleClientId()) || blank(oauth.googleClientSecret())) {
+            throw new IllegalStateException("OAUTH_ENABLED=true exige GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET preenchidos.");
+        }
+        if (blank(oauth.facebookClientId()) || blank(oauth.facebookClientSecret())) {
+            throw new IllegalStateException("OAUTH_ENABLED=true exige FACEBOOK_CLIENT_ID e FACEBOOK_CLIENT_SECRET preenchidos.");
+        }
+    }
+
+    private boolean blank(String value) {
+        return value == null || value.isBlank();
     }
 }

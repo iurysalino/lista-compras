@@ -43,12 +43,10 @@ OAuth fica desligado por padrao para o backend subir sem credenciais Google/Face
 
 ```env
 OAUTH_ENABLED=true
-SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENT_ID=seu-client-id
-SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENT_SECRET=seu-client-secret
-SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_SCOPE=openid,profile,email
-SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_FACEBOOK_CLIENT_ID=seu-client-id
-SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_FACEBOOK_CLIENT_SECRET=seu-client-secret
-SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_FACEBOOK_SCOPE=public_profile,email
+GOOGLE_CLIENT_ID=seu-google-client-id
+GOOGLE_CLIENT_SECRET=seu-google-client-secret
+FACEBOOK_CLIENT_ID=seu-facebook-app-id
+FACEBOOK_CLIENT_SECRET=seu-facebook-app-secret
 ```
 
 Se `GOOGLE_CLIENT_ID` ou `FACEBOOK_CLIENT_ID` estiverem criadas em branco no Railway, remova essas variaveis. Client id vazio impede o Spring de iniciar.
@@ -62,10 +60,12 @@ Crie outro servico a partir do mesmo repo GitHub e configure:
 - Root Directory: `frontend`
 - Build Command: `npm ci && npm run build`
 - Start Command: `npm run start`
+- Public Networking Port: `8080`
 
 Variaveis:
 
 ```env
+PORT=8080
 VITE_API_URL=https://url-publica-do-backend/api
 VITE_BACKEND_URL=https://url-publica-do-backend
 ```
@@ -73,6 +73,8 @@ VITE_BACKEND_URL=https://url-publica-do-backend
 Use a URL publica do backend no frontend. Variaveis `VITE_*` sao embutidas no app React e usadas pelo navegador do usuario, que nao consegue acessar dominios privados internos do Railway.
 
 O aviso de egress do Railway e importante para comunicacao servidor-servidor, por exemplo backend acessando banco ou outro servico dentro do Railway. Nesses casos, prefira endpoints privados quando disponiveis. Para frontend estatico chamando API pelo navegador, mantenha a URL publica.
+
+Nao adicione porta na URL publica do frontend. Abra apenas `https://seu-frontend.up.railway.app`. A porta e interna ao Railway. Se configurar Public Networking Port como `8081`, o app tambem precisa escutar `8081`; neste projeto o padrao esperado e `8080`.
 
 ## Erro comum
 
