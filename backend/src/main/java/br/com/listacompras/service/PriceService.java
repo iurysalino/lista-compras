@@ -6,6 +6,7 @@ import br.com.listacompras.repository.FlyerOfferRepository;
 import br.com.listacompras.repository.ProductRepository;
 import br.com.listacompras.repository.RegionPriceRepository;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
@@ -24,13 +25,15 @@ public class PriceService {
     private final RegionPriceRepository prices;
     private final FlyerOfferRepository flyerOffers;
     private final TextSimilarityService textSimilarity;
+    private final ObjectMapper objectMapper;
     private final RestClient restClient;
 
-    public PriceService(ProductRepository products, RegionPriceRepository prices, FlyerOfferRepository flyerOffers, TextSimilarityService textSimilarity) {
+    public PriceService(ProductRepository products, RegionPriceRepository prices, FlyerOfferRepository flyerOffers, TextSimilarityService textSimilarity, ObjectMapper objectMapper) {
         this.products = products;
         this.prices = prices;
         this.flyerOffers = flyerOffers;
         this.textSimilarity = textSimilarity;
+        this.objectMapper = objectMapper;
         this.restClient = RestClient.builder()
                 .baseUrl("https://api.mercadolibre.com")
                 .defaultHeader("User-Agent", "ListaCompras/1.0")
@@ -54,14 +57,14 @@ public class PriceService {
 
         Optional<Product> product = products.findFirstByNomeNormalizadoContaining(normalize(itemName));
         if (product.isEmpty()) {
-            return new EstimatedPrice(null, null, BigDecimal.ZERO, null, "Sem fonte");
+            return new EstimatedPrice(null, null, BigDecimal.ZERO, placeholderImage(itemName), "Sem fonte", null, "[]");
         }
         String digits = cep == null ? "" : cep.replaceAll("\\D", "");
         String prefix = digits.length() < 3 ? "690" : digits.substring(0, 3);
         BigDecimal price = prices.findFirstByProductAndCepPrefixoOrderByAtualizadoEmDesc(product.get(), prefix)
                 .map(regionPrice -> regionPrice.getPrecoMedio())
                 .orElse(BigDecimal.ZERO);
-        return new EstimatedPrice(product.get(), product.get().getCategoria(), price, null, "Base local");
+        return new EstimatedPrice(product.get(), product.get().getCategoria(), price, placeholderImage(itemName), "Base local", null, "[]");
     }
 
     private Optional<EstimatedPrice> estimateFromFlyers(String itemName, String cep, String requestedUnit) {
@@ -77,24 +80,51 @@ public class PriceService {
             return Optional.empty();
         }
 
-        List<BigDecimal> normalizedPrices = matches.stream()
-                .map(match -> normalizePriceForUnit(match.offer(), requestedUnit))
-                .filter(price -> price.compareTo(BigDecimal.ZERO) > 0)
+        List<OfferOption> options = matches.stream()
+                .map(match -> optionFrom(match.offer(), requestedUnit))
+                .filter(option -> option.preco().compareTo(BigDecimal.ZERO) > 0)
+                .sorted(Comparator.comparing(OfferOption::preco).thenComparing(OfferOption::supermercado))
                 .toList();
-        if (normalizedPrices.isEmpty()) {
+        if (options.isEmpty()) {
             return Optional.empty();
         }
 
-        BigDecimal average = normalizedPrices.stream()
+        BigDecimal average = options.stream()
+                .map(OfferOption::preco)
                 .reduce(BigDecimal.ZERO, BigDecimal::add)
-                .divide(BigDecimal.valueOf(normalizedPrices.size()), 2, RoundingMode.HALF_UP);
+                .divide(BigDecimal.valueOf(options.size()), 2, RoundingMode.HALF_UP);
         FlyerOffer best = matches.get(0).offer();
-        String source = "Encartes de supermercados (" + normalizedPrices.size() + " oferta" + (normalizedPrices.size() == 1 ? "" : "s") + ")";
+        String source = "Encartes: " + options.stream().map(OfferOption::supermercado).distinct().limit(3).reduce((a, b) -> a + ", " + b).orElse("supermercados");
         String imageUrl = best.getImagemUrl();
         if (imageUrl == null) {
-            imageUrl = findOnlineImage(itemName).orElse(null);
+            imageUrl = findOnlineImage(itemName).orElse(placeholderImage(itemName));
         }
-        return Optional.of(new EstimatedPrice(null, best.getCategoria(), average, imageUrl, source));
+        String cheapestMarket = cheapestMarket(options);
+        return Optional.of(new EstimatedPrice(null, best.getCategoria(), average, imageUrl, source, cheapestMarket, toJson(options)));
+    }
+
+    private OfferOption optionFrom(FlyerOffer offer, String requestedUnit) {
+        return new OfferOption(
+                offer.getSupermarket().getNome(),
+                normalizePriceForUnit(offer, requestedUnit),
+                offer.getUnidadeMedida(),
+                offer.getQuantidade(),
+                offer.getProdutoNome()
+        );
+    }
+
+    private String cheapestMarket(List<OfferOption> options) {
+        BigDecimal cheapest = options.get(0).preco();
+        List<OfferOption> tied = options.stream().filter(option -> option.preco().compareTo(cheapest) == 0).toList();
+        return tied.size() == 1 ? tied.get(0).supermercado() : null;
+    }
+
+    private String toJson(List<OfferOption> options) {
+        try {
+            return objectMapper.writeValueAsString(options);
+        } catch (Exception ex) {
+            return "[]";
+        }
     }
 
     private BigDecimal normalizePriceForUnit(FlyerOffer offer, String requestedUnit) {
@@ -161,7 +191,7 @@ public class PriceService {
 
             BigDecimal total = values.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
             BigDecimal average = total.divide(BigDecimal.valueOf(values.size()), 2, RoundingMode.HALF_UP);
-            return Optional.of(new EstimatedPrice(null, category, average, imageUrl, "Mercado Livre Brasil"));
+            return Optional.of(new EstimatedPrice(null, category, average, imageUrl == null ? placeholderImage(itemName) : imageUrl, "Estimativa online", null, "[]"));
         } catch (RuntimeException ex) {
             return Optional.empty();
         }
@@ -186,6 +216,12 @@ public class PriceService {
         } catch (RuntimeException ignored) {
         }
         return Optional.empty();
+    }
+
+    private String placeholderImage(String itemName) {
+        String text = textSimilarity.normalize(itemName);
+        String initials = text.isBlank() ? "P" : text.substring(0, Math.min(2, text.length())).toUpperCase();
+        return "https://placehold.co/96x96/eaf5ee/176b3a?text=" + initials;
     }
 
     private String regionLabel(String cep) {
@@ -215,7 +251,8 @@ public class PriceService {
         return noAccent.trim().replaceAll("\\s+", " ");
     }
 
-    public record EstimatedPrice(Product product, String categoria, BigDecimal price, String imageUrl, String source) {}
+    public record EstimatedPrice(Product product, String categoria, BigDecimal price, String imageUrl, String source, String cheapestMarket, String offerOptionsJson) {}
+    public record OfferOption(String supermercado, BigDecimal preco, String unidadeMedida, BigDecimal quantidade, String produto) {}
     private record Region(String city, String state) {}
     private record FlyerOfferMatch(FlyerOffer offer, double score) {}
 }

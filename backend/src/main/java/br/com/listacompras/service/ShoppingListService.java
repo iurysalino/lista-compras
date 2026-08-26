@@ -56,7 +56,7 @@ public class ShoppingListService {
         String unit = request.unidadeMedida() == null || request.unidadeMedida().isBlank() ? "un" : request.unidadeMedida();
         var estimate = priceService.estimate(request.nome(), list.getCep(), unit);
         String category = request.categoria() == null ? estimate.categoria() : request.categoria();
-        list.addItem(new ShoppingItem(list, estimate.product(), request.nome(), category, quantity, unit, estimate.price(), estimate.imageUrl(), estimate.source()));
+        list.addItem(new ShoppingItem(list, estimate.product(), request.nome(), category, quantity, unit, estimate.price(), estimate.imageUrl(), estimate.source(), estimate.cheapestMarket(), estimate.offerOptionsJson()));
         list.touch();
         return ListResponse.from(lists.save(list));
     }
@@ -89,7 +89,7 @@ public class ShoppingListService {
         User user = currentUserService.currentUser();
         ShoppingList source = lists.findWithItemsByIdAndUserId(listId, user.getId()).orElseThrow();
         ShoppingList copy = new ShoppingList(user, source.getNome() + " copia", source.getCep());
-        source.getItems().forEach(item -> copy.addItem(new ShoppingItem(copy, null, item.getNome(), item.getCategoria(), item.getQuantidade(), item.getUnidadeMedida(), item.getPrecoEstimado(), item.getImagemUrl(), item.getFontePreco())));
+        source.getItems().forEach(item -> copy.addItem(new ShoppingItem(copy, null, item.getNome(), item.getCategoria(), item.getQuantidade(), item.getUnidadeMedida(), item.getPrecoEstimado(), item.getImagemUrl(), item.getFontePreco(), item.getMercadoMaisBarato(), item.getOpcoesPrecoJson())));
         return ListResponse.from(lists.save(copy));
     }
 }

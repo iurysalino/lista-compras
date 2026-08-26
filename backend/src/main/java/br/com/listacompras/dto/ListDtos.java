@@ -13,7 +13,7 @@ public class ListDtos {
     public record CreateListRequest(@NotBlank String nome, String cep) {}
     public record AddItemRequest(@NotBlank String nome, String categoria, @Positive BigDecimal quantidade, String unidadeMedida) {}
     public record UpdateItemRequest(@Positive BigDecimal quantidade, String unidadeMedida, Boolean comprado) {}
-    public record ItemResponse(UUID id, String nome, String categoria, BigDecimal quantidade, String unidadeMedida, BigDecimal precoEstimado, BigDecimal subtotal, String imagemUrl, String fontePreco, boolean comprado) {
+    public record ItemResponse(UUID id, String nome, String categoria, BigDecimal quantidade, String unidadeMedida, BigDecimal precoEstimado, BigDecimal subtotal, String imagemUrl, String fontePreco, String mercadoMaisBarato, String opcoesPrecoJson, boolean comprado) {
         public static ItemResponse from(ShoppingItem item) {
             return new ItemResponse(
                     item.getId(),
@@ -25,6 +25,8 @@ public class ListDtos {
                     item.getPrecoEstimado().multiply(item.getQuantidade()),
                     item.getImagemUrl(),
                     item.getFontePreco(),
+                    item.getMercadoMaisBarato(),
+                    item.getOpcoesPrecoJson(),
                     item.isComprado());
         }
     }

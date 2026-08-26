@@ -44,6 +44,7 @@ function App() {
   const [active, setActive] = useState(null);
   const [showOnboarding, setShowOnboarding] = useState(localStorage.getItem("onboardingDone") !== "true");
   const [loading, setLoading] = useState(true);
+  const [offersModal, setOffersModal] = useState(null);
 
   useEffect(() => {
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
@@ -197,7 +198,11 @@ function App() {
                   <UnitOptions />
                 </select>
                 <b>{currency.format(item.subtotal)}</b>
-                <button className="icon-button" title="Remover" onClick={() => removeItem(item)}><Trash2 size={18} /></button>
+                <div className="offer-actions">
+                  {item.mercadoMaisBarato && <span>{item.mercadoMaisBarato}</span>}
+                  {priceOptions(item).length > 0 && <button type="button" onClick={() => setOffersModal(item)}>Ver todos &gt;</button>}
+                  <button className="icon-button" title="Remover" onClick={() => removeItem(item)}><Trash2 size={18} /></button>
+                </div>
               </article>
             ))}
           </div>
@@ -218,6 +223,7 @@ function App() {
           ))}
         </aside>
       </div>
+      {offersModal && <OffersModal item={offersModal} onClose={() => setOffersModal(null)} />}
     </main>
   );
 }
@@ -290,6 +296,43 @@ function UnitOptions() {
       <option value="cx">cx</option>
       <option value="dz">dz</option>
     </>
+  );
+}
+
+function priceOptions(item) {
+  try {
+    return JSON.parse(item.opcoesPrecoJson || "[]")
+      .sort((a, b) => (a.preco - b.preco) || String(a.supermercado).localeCompare(String(b.supermercado), "pt-BR"));
+  } catch {
+    return [];
+  }
+}
+
+function OffersModal({ item, onClose }) {
+  const options = priceOptions(item);
+  return (
+    <div className="modal-backdrop" role="presentation" onClick={onClose}>
+      <section className="modal" role="dialog" aria-modal="true" aria-label={`Ofertas de ${item.nome}`} onClick={(event) => event.stopPropagation()}>
+        <div className="section-title">
+          <div>
+            <h2>{item.nome}</h2>
+            <span>{options.length} ofertas encontradas</span>
+          </div>
+          <button className="secondary" onClick={onClose}>Fechar</button>
+        </div>
+        <div className="offer-list">
+          {options.map((option, index) => (
+            <article key={`${option.supermercado}-${index}`} className="offer-row">
+              <div>
+                <strong>{option.supermercado}</strong>
+                <small>{option.produto}</small>
+              </div>
+              <b>{currency.format(option.preco)} / {item.unidadeMedida || option.unidadeMedida || "un"}</b>
+            </article>
+          ))}
+        </div>
+      </section>
+    </div>
   );
 }
 

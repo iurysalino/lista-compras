@@ -27,13 +27,17 @@ public class ShoppingItem {
     private String imagemUrl;
     @Column(name = "fonte_preco")
     private String fontePreco;
+    @Column(name = "mercado_mais_barato")
+    private String mercadoMaisBarato;
+    @Column(name = "opcoes_preco_json")
+    private String opcoesPrecoJson;
     private boolean comprado;
     @Column(name = "criado_em")
     private Instant criadoEm;
 
     protected ShoppingItem() {}
 
-    public ShoppingItem(ShoppingList list, Product product, String nome, String categoria, BigDecimal quantidade, String unidadeMedida, BigDecimal precoEstimado, String imagemUrl, String fontePreco) {
+    public ShoppingItem(ShoppingList list, Product product, String nome, String categoria, BigDecimal quantidade, String unidadeMedida, BigDecimal precoEstimado, String imagemUrl, String fontePreco, String mercadoMaisBarato, String opcoesPrecoJson) {
         this.id = UUID.randomUUID();
         this.list = list;
         this.product = product;
@@ -44,6 +48,8 @@ public class ShoppingItem {
         this.precoEstimado = precoEstimado;
         this.imagemUrl = imagemUrl;
         this.fontePreco = fontePreco;
+        this.mercadoMaisBarato = mercadoMaisBarato;
+        this.opcoesPrecoJson = opcoesPrecoJson;
         this.criadoEm = Instant.now();
     }
 
@@ -55,6 +61,8 @@ public class ShoppingItem {
     public BigDecimal getPrecoEstimado() { return precoEstimado; }
     public String getImagemUrl() { return imagemUrl; }
     public String getFontePreco() { return fontePreco; }
+    public String getMercadoMaisBarato() { return mercadoMaisBarato; }
+    public String getOpcoesPrecoJson() { return opcoesPrecoJson; }
     public boolean isComprado() { return comprado; }
     public void setQuantidade(BigDecimal quantidade) { this.quantidade = quantidade; }
     public void setUnidadeMedida(String unidadeMedida) { this.unidadeMedida = unidadeMedida; }
