@@ -1,5 +1,5 @@
 server:
-  port: 8080
+  port: ${PORT:8080}
 
 spring:
   application:
@@ -14,21 +14,9 @@ spring:
     open-in-view: false
   flyway:
     enabled: true
-  security:
-    oauth2:
-      client:
-        registration:
-          google:
-            client-id: ${GOOGLE_CLIENT_ID:placeholder}
-            client-secret: ${GOOGLE_CLIENT_SECRET:placeholder}
-            scope: openid,profile,email
-          facebook:
-            client-id: ${FACEBOOK_CLIENT_ID:placeholder}
-            client-secret: ${FACEBOOK_CLIENT_SECRET:placeholder}
-            scope: public_profile,email
-
 app:
   frontend-url: ${FRONTEND_URL:http://localhost:5173}
+  oauth-enabled: ${OAUTH_ENABLED:false}
   jwt:
     secret: ${JWT_SECRET:change-me-change-me-change-me-change-me-change-me}
     access-token-minutes: 30

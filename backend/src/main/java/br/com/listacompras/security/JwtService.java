@@ -20,7 +20,11 @@ public class JwtService {
 
     public JwtService(AppProperties properties) {
         this.properties = properties;
-        this.key = Keys.hmacShaKeyFor(properties.jwt().secret().getBytes(StandardCharsets.UTF_8));
+        String secret = properties.jwt().secret();
+        if (secret == null || secret.length() < 32) {
+            throw new IllegalStateException("JWT_SECRET precisa ter pelo menos 32 caracteres e nao pode ficar vazio.");
+        }
+        this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
 
     public String createAccessToken(User user) {
