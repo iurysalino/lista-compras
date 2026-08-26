@@ -27,10 +27,13 @@ public class ShoppingListService {
         this.priceService = priceService;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public List<ListResponse> allForCurrentUser() {
         User user = currentUserService.currentUser();
-        return lists.findByUserIdOrderByCriadaEmDesc(user.getId()).stream().map(ListResponse::from).toList();
+        return lists.findByUserIdOrderByCriadaEmDesc(user.getId()).stream()
+                .peek(this::refreshLegacyItems)
+                .map(ListResponse::from)
+                .toList();
     }
 
     @Transactional
@@ -42,7 +45,7 @@ public class ShoppingListService {
         return ListResponse.from(lists.save(new ShoppingList(user, request.nome(), request.cep() == null ? user.getCep() : request.cep())));
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public ListResponse get(UUID id) {
         User user = currentUserService.currentUser();
         ShoppingList list = lists.findWithItemsByIdAndUserId(id, user.getId()).orElseThrow();

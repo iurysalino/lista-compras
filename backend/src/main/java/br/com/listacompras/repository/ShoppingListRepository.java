@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface ShoppingListRepository extends JpaRepository<ShoppingList, UUID> {
+    @EntityGraph(attributePaths = "items")
     List<ShoppingList> findByUserIdOrderByCriadaEmDesc(UUID userId);
 
     @EntityGraph(attributePaths = "items")
