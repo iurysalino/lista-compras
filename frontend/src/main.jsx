@@ -3,8 +3,9 @@ import { createRoot } from "react-dom/client";
 import { Check, Copy, LogOut, Plus, ShoppingBasket, Trash2 } from "lucide-react";
 import "./styles.css";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
-const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:8080";
+const runtimeConfig = window.__APP_CONFIG__ || {};
+const API_URL = runtimeConfig.VITE_API_URL || import.meta.env.VITE_API_URL || "http://localhost:8080/api";
+const BACKEND_URL = runtimeConfig.VITE_BACKEND_URL || import.meta.env.VITE_BACKEND_URL || "http://localhost:8080";
 
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 

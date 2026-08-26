@@ -70,7 +70,7 @@ VITE_API_URL=https://url-publica-do-backend/api
 VITE_BACKEND_URL=https://url-publica-do-backend
 ```
 
-Use a URL publica do backend no frontend. Variaveis `VITE_*` sao embutidas no app React e usadas pelo navegador do usuario, que nao consegue acessar dominios privados internos do Railway.
+Use a URL publica do backend no frontend. O `npm run start` gera `dist/env.js` na inicializacao para o app React ler essas URLs em runtime. Isso evita o frontend ficar preso em `localhost` quando o build ja foi feito.
 
 O aviso de egress do Railway e importante para comunicacao servidor-servidor, por exemplo backend acessando banco ou outro servico dentro do Railway. Nesses casos, prefira endpoints privados quando disponiveis. Para frontend estatico chamando API pelo navegador, mantenha a URL publica.
 
