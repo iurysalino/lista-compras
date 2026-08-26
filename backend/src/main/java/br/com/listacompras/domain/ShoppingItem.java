@@ -19,22 +19,31 @@ public class ShoppingItem {
     private String nome;
     private String categoria;
     private BigDecimal quantidade;
+    @Column(name = "unidade_medida")
+    private String unidadeMedida;
     @Column(name = "preco_estimado")
     private BigDecimal precoEstimado;
+    @Column(name = "imagem_url")
+    private String imagemUrl;
+    @Column(name = "fonte_preco")
+    private String fontePreco;
     private boolean comprado;
     @Column(name = "criado_em")
     private Instant criadoEm;
 
     protected ShoppingItem() {}
 
-    public ShoppingItem(ShoppingList list, Product product, String nome, String categoria, BigDecimal quantidade, BigDecimal precoEstimado) {
+    public ShoppingItem(ShoppingList list, Product product, String nome, String categoria, BigDecimal quantidade, String unidadeMedida, BigDecimal precoEstimado, String imagemUrl, String fontePreco) {
         this.id = UUID.randomUUID();
         this.list = list;
         this.product = product;
         this.nome = nome;
         this.categoria = categoria;
         this.quantidade = quantidade;
+        this.unidadeMedida = unidadeMedida;
         this.precoEstimado = precoEstimado;
+        this.imagemUrl = imagemUrl;
+        this.fontePreco = fontePreco;
         this.criadoEm = Instant.now();
     }
 
@@ -42,8 +51,12 @@ public class ShoppingItem {
     public String getNome() { return nome; }
     public String getCategoria() { return categoria; }
     public BigDecimal getQuantidade() { return quantidade; }
+    public String getUnidadeMedida() { return unidadeMedida; }
     public BigDecimal getPrecoEstimado() { return precoEstimado; }
+    public String getImagemUrl() { return imagemUrl; }
+    public String getFontePreco() { return fontePreco; }
     public boolean isComprado() { return comprado; }
     public void setQuantidade(BigDecimal quantidade) { this.quantidade = quantidade; }
+    public void setUnidadeMedida(String unidadeMedida) { this.unidadeMedida = unidadeMedida; }
     public void setComprado(boolean comprado) { this.comprado = comprado; }
 }

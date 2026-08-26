@@ -110,7 +110,8 @@ function App() {
       body: JSON.stringify({
         nome: form.get("nome"),
         categoria: form.get("categoria"),
-        quantidade: Number(form.get("quantidade") || 1)
+        quantidade: Number(form.get("quantidade") || 1),
+        unidadeMedida: form.get("unidadeMedida")
       })
     });
     syncList(updated);
@@ -183,11 +184,18 @@ function App() {
                 <button className="check" title="Marcar comprado" onClick={() => updateItem(item, { comprado: !item.comprado })}>
                   {item.comprado && <Check size={16} />}
                 </button>
+                <div className="product-image">
+                  {item.imagemUrl ? <img src={item.imagemUrl} alt="" loading="lazy" /> : <ShoppingBasket size={18} />}
+                </div>
                 <div>
                   <strong>{item.nome}</strong>
-                  <small>{item.categoria || "Sem categoria"} · {currency.format(item.precoEstimado)} un.</small>
+                  <small>{item.categoria || "Sem categoria"} · {currency.format(item.precoEstimado)} / {item.unidadeMedida || "un"}</small>
+                  <small>{item.fontePreco || "Estimativa local"}</small>
                 </div>
                 <input aria-label="Quantidade" type="number" min="0.1" step="0.1" value={item.quantidade} onChange={(event) => updateItem(item, { quantidade: Number(event.target.value) })} />
+                <select aria-label="Unidade" value={item.unidadeMedida || "un"} onChange={(event) => updateItem(item, { unidadeMedida: event.target.value })}>
+                  <UnitOptions />
+                </select>
                 <b>{currency.format(item.subtotal)}</b>
                 <button className="icon-button" title="Remover" onClick={() => removeItem(item)}><Trash2 size={18} /></button>
               </article>
@@ -262,8 +270,26 @@ function ItemForm({ onSubmit }) {
       <input name="nome" placeholder="Arroz 5kg" required />
       <input name="categoria" placeholder="Categoria" />
       <input name="quantidade" type="number" min="0.1" step="0.1" placeholder="Qtd" />
+      <select name="unidadeMedida" defaultValue="un" aria-label="Unidade de medida">
+        <UnitOptions />
+      </select>
       <button className="primary" type="submit"><Plus size={18} /> Adicionar</button>
     </form>
+  );
+}
+
+function UnitOptions() {
+  return (
+    <>
+      <option value="un">un</option>
+      <option value="kg">kg</option>
+      <option value="g">g</option>
+      <option value="l">l</option>
+      <option value="ml">ml</option>
+      <option value="pct">pct</option>
+      <option value="cx">cx</option>
+      <option value="dz">dz</option>
+    </>
   );
 }
 

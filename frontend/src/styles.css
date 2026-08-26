@@ -11,7 +11,7 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; background: var(--white); }
-button, input, a { font: inherit; }
+button, input, select, a { font: inherit; }
 button, a { cursor: pointer; text-decoration: none; }
 
 .shell {
@@ -71,11 +71,11 @@ h2 { font-size: 1.18rem; margin-bottom: 0; }
 }
 
 .item-form {
-  grid-template-columns: 1.3fr 1fr 90px auto;
+  grid-template-columns: 1.3fr 1fr 90px 92px auto;
   margin: 16px 0;
 }
 
-input {
+input, select {
   width: 100%;
   border: 1px solid var(--green-line);
   border-radius: 7px;
@@ -84,7 +84,7 @@ input {
   background: #ffffff;
 }
 
-input:focus {
+input:focus, select:focus {
   border-color: var(--green);
   outline: 2px solid #dcefe4;
 }
@@ -139,7 +139,7 @@ input:focus {
 
 .item {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) 74px 96px 40px;
+  grid-template-columns: 40px 48px minmax(0, 1fr) 74px 78px 96px 40px;
   align-items: center;
   gap: 10px;
   border: 1px solid var(--green-line);
@@ -150,6 +150,29 @@ input:focus {
 .item strong, .history-row span {
   display: block;
   overflow-wrap: anywhere;
+}
+
+.item small {
+  display: block;
+  line-height: 1.35;
+}
+
+.product-image {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--green-line);
+  border-radius: 8px;
+  overflow: hidden;
+  color: var(--green);
+  background: #ffffff;
+}
+
+.product-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .item.done {
@@ -245,9 +268,9 @@ input:focus {
   .shell { padding: 18px; }
   .layout, .form-grid, .item-form { grid-template-columns: 1fr; }
   .item {
-    grid-template-columns: 40px minmax(0, 1fr) 68px 40px;
+    grid-template-columns: 40px 48px minmax(0, 1fr) 40px;
   }
-  .item b {
-    grid-column: 2 / 4;
+  .item input, .item select, .item b {
+    grid-column: 3 / 5;
   }
 }

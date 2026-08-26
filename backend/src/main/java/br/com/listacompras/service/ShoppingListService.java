@@ -53,9 +53,10 @@ public class ShoppingListService {
         User user = currentUserService.currentUser();
         ShoppingList list = lists.findWithItemsByIdAndUserId(listId, user.getId()).orElseThrow();
         BigDecimal quantity = request.quantidade() == null ? BigDecimal.ONE : request.quantidade();
-        var estimate = priceService.estimate(request.nome(), list.getCep());
+        String unit = request.unidadeMedida() == null || request.unidadeMedida().isBlank() ? "un" : request.unidadeMedida();
+        var estimate = priceService.estimate(request.nome(), list.getCep(), unit);
         String category = request.categoria() == null ? estimate.categoria() : request.categoria();
-        list.addItem(new ShoppingItem(list, estimate.product(), request.nome(), category, quantity, estimate.price()));
+        list.addItem(new ShoppingItem(list, estimate.product(), request.nome(), category, quantity, unit, estimate.price(), estimate.imageUrl(), estimate.source()));
         list.touch();
         return ListResponse.from(lists.save(list));
     }
@@ -66,6 +67,7 @@ public class ShoppingListService {
         ShoppingList list = lists.findWithItemsByIdAndUserId(listId, user.getId()).orElseThrow();
         ShoppingItem item = items.findByIdAndListId(itemId, list.getId()).orElseThrow();
         if (request.quantidade() != null) item.setQuantidade(request.quantidade());
+        if (request.unidadeMedida() != null && !request.unidadeMedida().isBlank()) item.setUnidadeMedida(request.unidadeMedida());
         if (request.comprado() != null) item.setComprado(request.comprado());
         list.touch();
         return ListResponse.from(list);
@@ -87,7 +89,7 @@ public class ShoppingListService {
         User user = currentUserService.currentUser();
         ShoppingList source = lists.findWithItemsByIdAndUserId(listId, user.getId()).orElseThrow();
         ShoppingList copy = new ShoppingList(user, source.getNome() + " copia", source.getCep());
-        source.getItems().forEach(item -> copy.addItem(new ShoppingItem(copy, null, item.getNome(), item.getCategoria(), item.getQuantidade(), item.getPrecoEstimado())));
+        source.getItems().forEach(item -> copy.addItem(new ShoppingItem(copy, null, item.getNome(), item.getCategoria(), item.getQuantidade(), item.getUnidadeMedida(), item.getPrecoEstimado(), item.getImagemUrl(), item.getFontePreco())));
         return ListResponse.from(lists.save(copy));
     }
 }
