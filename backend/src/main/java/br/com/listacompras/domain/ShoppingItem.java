@@ -16,6 +16,9 @@ public class ShoppingItem {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "produto_id")
     private Product product;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "oferta_encarte_id")
+    private FlyerOffer sourceOffer;
     private String nome;
     private String categoria;
     private BigDecimal quantidade;
@@ -38,9 +41,14 @@ public class ShoppingItem {
     protected ShoppingItem() {}
 
     public ShoppingItem(ShoppingList list, Product product, String nome, String categoria, BigDecimal quantidade, String unidadeMedida, BigDecimal precoEstimado, String imagemUrl, String fontePreco, String mercadoMaisBarato, String opcoesPrecoJson) {
+        this(list, product, null, nome, categoria, quantidade, unidadeMedida, precoEstimado, imagemUrl, fontePreco, mercadoMaisBarato, opcoesPrecoJson);
+    }
+
+    public ShoppingItem(ShoppingList list, Product product, FlyerOffer sourceOffer, String nome, String categoria, BigDecimal quantidade, String unidadeMedida, BigDecimal precoEstimado, String imagemUrl, String fontePreco, String mercadoMaisBarato, String opcoesPrecoJson) {
         this.id = UUID.randomUUID();
         this.list = list;
         this.product = product;
+        this.sourceOffer = sourceOffer;
         this.nome = nome;
         this.categoria = categoria;
         this.quantidade = quantidade;
@@ -64,9 +72,11 @@ public class ShoppingItem {
     public String getMercadoMaisBarato() { return mercadoMaisBarato; }
     public String getOpcoesPrecoJson() { return opcoesPrecoJson; }
     public boolean isComprado() { return comprado; }
+    public FlyerOffer getSourceOffer() { return sourceOffer; }
     public void setQuantidade(BigDecimal quantidade) { this.quantidade = quantidade; }
     public void setUnidadeMedida(String unidadeMedida) { this.unidadeMedida = unidadeMedida; }
     public void setComprado(boolean comprado) { this.comprado = comprado; }
+    public void addQuantidade(BigDecimal quantidade) { this.quantidade = this.quantidade.add(quantidade); }
     public void applyEstimate(String categoria, BigDecimal precoEstimado, String imagemUrl, String fontePreco, String mercadoMaisBarato, String opcoesPrecoJson) {
         this.categoria = categoria;
         this.precoEstimado = precoEstimado;

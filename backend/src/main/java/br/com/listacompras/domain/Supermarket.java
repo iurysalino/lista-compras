@@ -33,4 +33,6 @@ public class Supermarket {
     public UUID getId() { return id; }
     public String getNome() { return nome; }
     public String getNomeNormalizado() { return nomeNormalizado; }
+    public String getCidade() { return cidade; }
+    public String getEstado() { return estado; }
 }

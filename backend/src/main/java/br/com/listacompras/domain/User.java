@@ -19,6 +19,8 @@ public class User {
     private String providerId;
     @Column(name = "onboarding_concluido")
     private boolean onboardingConcluido;
+    private boolean ativo = true;
+    private boolean bloqueado = false;
     private String cep;
     @Column(name = "criado_em")
     private Instant criadoEm;
@@ -40,6 +42,8 @@ public class User {
     public String getEmail() { return email; }
     public String getFotoUrl() { return fotoUrl; }
     public boolean isOnboardingConcluido() { return onboardingConcluido; }
+    public boolean isAtivo() { return ativo; }
+    public boolean isBloqueado() { return bloqueado; }
     public String getCep() { return cep; }
     public void setOnboardingConcluido(boolean onboardingConcluido) { this.onboardingConcluido = onboardingConcluido; }
     public void setCep(String cep) { this.cep = cep; }

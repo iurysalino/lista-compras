@@ -8,9 +8,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface ShoppingListRepository extends JpaRepository<ShoppingList, UUID> {
-    @EntityGraph(attributePaths = "items")
+    @EntityGraph(attributePaths = {"items", "items.sourceOffer", "items.sourceOffer.supermarket"})
     List<ShoppingList> findByUserIdOrderByCriadaEmDesc(UUID userId);
 
-    @EntityGraph(attributePaths = "items")
+    @EntityGraph(attributePaths = {"items", "items.sourceOffer", "items.sourceOffer.supermarket"})
     Optional<ShoppingList> findWithItemsByIdAndUserId(UUID id, UUID userId);
 }

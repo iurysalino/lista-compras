@@ -1,6 +1,7 @@
 package br.com.listacompras.controller;
 
 import br.com.listacompras.dto.ListDtos.*;
+import br.com.listacompras.dto.CatalogDtos.AddOfferRequest;
 import br.com.listacompras.service.ShoppingListService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
@@ -35,6 +36,11 @@ public class ShoppingListController {
     @PostMapping("/{id}/items")
     public ListResponse addItem(@PathVariable UUID id, @Valid @RequestBody AddItemRequest request) {
         return service.addItem(id, request);
+    }
+
+    @PostMapping("/{id}/items/from-offer")
+    public ListResponse addOffer(@PathVariable UUID id, @Valid @RequestBody AddOfferRequest request) {
+        return service.addOffer(id, request);
     }
 
     @PatchMapping("/{id}/items/{itemId}")

@@ -3,14 +3,22 @@ package br.com.listacompras.service;
 import br.com.listacompras.domain.ShoppingItem;
 import br.com.listacompras.domain.ShoppingList;
 import br.com.listacompras.domain.User;
+import br.com.listacompras.dto.CatalogDtos.AddOfferRequest;
 import br.com.listacompras.dto.ListDtos.*;
+import br.com.listacompras.repository.FlyerOfferRepository;
 import br.com.listacompras.repository.ShoppingItemRepository;
 import br.com.listacompras.repository.ShoppingListRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -19,12 +27,16 @@ public class ShoppingListService {
     private final ShoppingListRepository lists;
     private final ShoppingItemRepository items;
     private final PriceService priceService;
+    private final FlyerOfferRepository offers;
+    private final ObjectMapper objectMapper;
 
-    public ShoppingListService(CurrentUserService currentUserService, ShoppingListRepository lists, ShoppingItemRepository items, PriceService priceService) {
+    public ShoppingListService(CurrentUserService currentUserService, ShoppingListRepository lists, ShoppingItemRepository items, PriceService priceService, FlyerOfferRepository offers, ObjectMapper objectMapper) {
         this.currentUserService = currentUserService;
         this.lists = lists;
         this.items = items;
         this.priceService = priceService;
+        this.offers = offers;
+        this.objectMapper = objectMapper;
     }
 
     @Transactional
@@ -67,18 +79,54 @@ public class ShoppingListService {
     }
 
     @Transactional
+    public ListResponse addOffer(UUID listId, AddOfferRequest request) {
+        User user = currentUserService.currentUser();
+        ShoppingList list = lists.findWithItemsByIdAndUserId(listId, user.getId()).orElseThrow();
+        var offer = offers.findByIdWithSupermarket(request.offerId()).orElseThrow();
+        LocalDate today = LocalDate.now(ZoneId.of("America/Manaus"));
+        if (offer.getDataInicio().isAfter(today) || offer.getDataFim().isBefore(today)) {
+            throw new IllegalArgumentException("Esta oferta nao esta mais vigente.");
+        }
+        BigDecimal quantity = request.quantidade() == null ? BigDecimal.ONE : request.quantidade();
+        var existing = list.getItems().stream()
+                .filter(item -> item.getSourceOffer() != null && item.getSourceOffer().getId().equals(offer.getId()))
+                .findFirst();
+        if (existing.isPresent()) {
+            existing.get().addQuantidade(quantity);
+        } else {
+            String source = "Oferta valida ate " + offer.getDataFim();
+            String options = offerOptionsJson(offer);
+            list.addItem(new ShoppingItem(
+                    list,
+                    null,
+                    offer,
+                    offer.getProdutoNome(),
+                    offer.getCategoria(),
+                    quantity,
+                    offer.getUnidadeMedida(),
+                    offer.getPreco(),
+                    offer.getImagemUrl(),
+                    source,
+                    offer.getSupermarket().getNome(),
+                    options));
+        }
+        list.touch();
+        return ListResponse.from(lists.save(list));
+    }
+
+    @Transactional
     public ListResponse updateItem(UUID listId, UUID itemId, UpdateItemRequest request) {
         User user = currentUserService.currentUser();
         ShoppingList list = lists.findWithItemsByIdAndUserId(listId, user.getId()).orElseThrow();
         ShoppingItem item = items.findByIdAndListId(itemId, list.getId()).orElseThrow();
         if (request.quantidade() != null) item.setQuantidade(request.quantidade());
         boolean unitChanged = false;
-        if (request.unidadeMedida() != null && !request.unidadeMedida().isBlank()) {
+        if (item.getSourceOffer() == null && request.unidadeMedida() != null && !request.unidadeMedida().isBlank()) {
             unitChanged = !request.unidadeMedida().equals(item.getUnidadeMedida());
             item.setUnidadeMedida(request.unidadeMedida());
         }
         if (request.comprado() != null) item.setComprado(request.comprado());
-        if (unitChanged || item.getOpcoesPrecoJson() == null || item.getOpcoesPrecoJson().isBlank()) {
+        if (item.getSourceOffer() == null && (unitChanged || item.getOpcoesPrecoJson() == null || item.getOpcoesPrecoJson().isBlank())) {
             applyEstimate(item, list.getCep());
         }
         list.touch();
@@ -101,14 +149,14 @@ public class ShoppingListService {
         User user = currentUserService.currentUser();
         ShoppingList source = lists.findWithItemsByIdAndUserId(listId, user.getId()).orElseThrow();
         ShoppingList copy = new ShoppingList(user, source.getNome() + " copia", source.getCep());
-        source.getItems().forEach(item -> copy.addItem(new ShoppingItem(copy, null, item.getNome(), item.getCategoria(), item.getQuantidade(), item.getUnidadeMedida(), item.getPrecoEstimado(), item.getImagemUrl(), item.getFontePreco(), item.getMercadoMaisBarato(), item.getOpcoesPrecoJson())));
+        source.getItems().forEach(item -> copy.addItem(new ShoppingItem(copy, null, item.getSourceOffer(), item.getNome(), item.getCategoria(), item.getQuantidade(), item.getUnidadeMedida(), item.getPrecoEstimado(), item.getImagemUrl(), item.getFontePreco(), item.getMercadoMaisBarato(), item.getOpcoesPrecoJson())));
         return ListResponse.from(lists.save(copy));
     }
 
     private void refreshLegacyItems(ShoppingList list) {
         boolean changed = false;
         for (ShoppingItem item : list.getItems()) {
-            if (item.getOpcoesPrecoJson() == null || item.getOpcoesPrecoJson().isBlank()) {
+            if (item.getSourceOffer() == null && (item.getOpcoesPrecoJson() == null || item.getOpcoesPrecoJson().isBlank())) {
                 applyEstimate(item, list.getCep());
                 changed = true;
             }
@@ -122,5 +170,20 @@ public class ShoppingListService {
         var estimate = priceService.estimate(item.getNome(), cep, item.getUnidadeMedida());
         String category = estimate.categoria() == null ? item.getCategoria() : estimate.categoria();
         item.applyEstimate(category, estimate.price(), estimate.imageUrl(), estimate.source(), estimate.cheapestMarket(), estimate.offerOptionsJson());
+    }
+
+    private String offerOptionsJson(br.com.listacompras.domain.FlyerOffer offer) {
+        Map<String, Object> option = new LinkedHashMap<>();
+        option.put("ofertaId", offer.getId());
+        option.put("supermercado", offer.getSupermarket().getNome());
+        option.put("produto", offer.getProdutoNome());
+        option.put("preco", offer.getPreco());
+        option.put("unidadeMedida", offer.getUnidadeMedida());
+        option.put("validaAte", offer.getDataFim());
+        try {
+            return objectMapper.writeValueAsString(List.of(option));
+        } catch (JsonProcessingException exception) {
+            throw new IllegalStateException("Nao foi possivel preparar os dados da oferta.", exception);
+        }
     }
 }

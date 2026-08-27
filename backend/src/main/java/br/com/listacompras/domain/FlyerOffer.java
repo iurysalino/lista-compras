@@ -63,11 +63,15 @@ public class FlyerOffer {
     }
 
     public String getProdutoNome() { return produtoNome; }
+    public UUID getId() { return id; }
     public String getProdutoNormalizado() { return produtoNormalizado; }
+    public String getMarca() { return marca; }
     public String getUnidadeMedida() { return unidadeMedida; }
     public BigDecimal getPreco() { return preco; }
     public BigDecimal getQuantidade() { return quantidade; }
     public String getCategoria() { return categoria; }
     public String getImagemUrl() { return imagemUrl; }
     public Supermarket getSupermarket() { return supermarket; }
+    public LocalDate getDataInicio() { return dataInicio; }
+    public LocalDate getDataFim() { return dataFim; }
 }

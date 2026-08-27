@@ -14,6 +14,22 @@ public interface FlyerOfferRepository extends JpaRepository<FlyerOffer, UUID> {
     @Query("""
             select offer from FlyerOffer offer
             join fetch offer.supermarket
+            where offer.dataInicio <= :date
+              and offer.dataFim >= :date
+            order by offer.preco asc, offer.produtoNome asc
+            """)
+    List<FlyerOffer> findActiveCatalog(@Param("date") LocalDate date);
+
+    @Query("""
+            select offer from FlyerOffer offer
+            join fetch offer.supermarket
+            where offer.id = :id
+            """)
+    java.util.Optional<FlyerOffer> findByIdWithSupermarket(@Param("id") UUID id);
+
+    @Query("""
+            select offer from FlyerOffer offer
+            join fetch offer.supermarket
             where offer.supermarket = :supermarket
               and offer.unidadeMedida = :unit
               and offer.dataInicio <= :endDate
