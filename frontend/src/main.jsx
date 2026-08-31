@@ -434,7 +434,7 @@ function Catalog({ catalog, products, search, setSearch, category, setCategory, 
         </button>
         {catalog.mercados.map((market) => (
           <button key={market.id} className={marketId === market.id ? "market-filter active" : "market-filter"} onClick={() => setMarketId(market.id === marketId ? "" : market.id)}>
-            <span className="market-icon">{initials(market.nome)}</span>
+            <MarketAvatar market={market} />
             <span><strong>{market.nome}</strong><small>{market.ofertas} ofertas</small></span>
           </button>
         ))}
@@ -573,7 +573,7 @@ function CompareModal({ product, onAdd, busyOffer, onClose }) {
         <div className="offer-list">
           {product.ofertas.map((offer, index) => (
             <article className="offer-row" key={offer.id}>
-              <span className="market-icon">{initials(offer.supermercado)}</span>
+              <MarketAvatar market={{ nome: offer.supermercado, logoUrl: offer.supermercadoLogoUrl }} />
               <div><strong>{offer.supermercado}</strong><small>Valido ate {formatLocalDate(offer.validaAte)}</small>{index === 0 && <span className="best-label">Menor preco</span>}</div>
               <b>{currency.format(offer.preco)}</b>
               <button className="primary" disabled={busyOffer === offer.id} onClick={() => onAdd(offer)}><Plus size={17} /> Adicionar</button>
@@ -589,9 +589,25 @@ function ProductImage({ src, name, compact = false }) {
   const [failed, setFailed] = useState(false);
   return (
     <div className={compact ? "product-image compact" : "product-image"}>
-      {src && !failed ? <img src={src} alt={name} loading="lazy" onError={() => setFailed(true)} /> : <ShoppingBasket size={compact ? 22 : 34} />}
+      {src && !failed ? <img src={assetUrl(src)} alt={name} loading="lazy" onError={() => setFailed(true)} /> : <ShoppingBasket size={compact ? 22 : 34} />}
     </div>
   );
+}
+
+function MarketAvatar({ market }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <span className="market-icon">
+      {market.logoUrl && !failed
+        ? <img src={assetUrl(market.logoUrl)} alt={`Logo ${market.nome}`} loading="lazy" onError={() => setFailed(true)} />
+        : initials(market.nome)}
+    </span>
+  );
+}
+
+function assetUrl(value) {
+  if (!value || /^(?:https?:|data:|blob:)/i.test(value)) return value;
+  return `${BACKEND_URL.replace(/\/$/, "")}/${String(value).replace(/^\//, "")}`;
 }
 
 function Empty({ icon, title, text, action }) {

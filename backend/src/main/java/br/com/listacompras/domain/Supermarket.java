@@ -15,6 +15,8 @@ public class Supermarket {
     private String cidade;
     private String estado;
     private String enderecos;
+    @Column(name = "logo_url")
+    private String logoUrl;
     @Column(name = "criado_em")
     private Instant criadoEm;
 
@@ -35,4 +37,5 @@ public class Supermarket {
     public String getNomeNormalizado() { return nomeNormalizado; }
     public String getCidade() { return cidade; }
     public String getEstado() { return estado; }
+    public String getLogoUrl() { return logoUrl; }
 }

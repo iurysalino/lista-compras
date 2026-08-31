@@ -13,9 +13,9 @@ import java.util.UUID;
 public class CatalogDtos {
     public record AddOfferRequest(@NotNull UUID offerId, @Positive BigDecimal quantidade) {}
 
-    public record MarketResponse(UUID id, String nome, String cidade, String estado, int ofertas) {
+    public record MarketResponse(UUID id, String nome, String cidade, String estado, String logoUrl, int ofertas) {
         public static MarketResponse from(Supermarket market, int offers) {
-            return new MarketResponse(market.getId(), market.getNome(), market.getCidade(), market.getEstado(), offers);
+            return new MarketResponse(market.getId(), market.getNome(), market.getCidade(), market.getEstado(), market.getLogoUrl(), offers);
         }
     }
 
@@ -23,6 +23,7 @@ public class CatalogDtos {
             UUID id,
             UUID supermercadoId,
             String supermercado,
+            String supermercadoLogoUrl,
             String produto,
             String marca,
             BigDecimal apresentacaoQuantidade,
@@ -38,6 +39,7 @@ public class CatalogDtos {
                     offer.getId(),
                     offer.getSupermarket().getId(),
                     offer.getSupermarket().getNome(),
+                    offer.getSupermarket().getLogoUrl(),
                     offer.getProdutoNome(),
                     offer.getMarca(),
                     offer.getQuantidade(),

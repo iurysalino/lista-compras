@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS media_assets (
+    id UUID PRIMARY KEY,
+    tipo VARCHAR(30) NOT NULL,
+    mime_type VARCHAR(100) NOT NULL,
+    dados BYTEA NOT NULL,
+    criado_em TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE supermercados ADD COLUMN IF NOT EXISTS logo_url TEXT;
